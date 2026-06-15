@@ -1,5 +1,5 @@
 import { auth } from '@/auth'
-import { Bell } from 'lucide-react'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 
 export async function TopBar() {
   const session = await auth()
@@ -15,9 +15,7 @@ export async function TopBar() {
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <button className="relative p-2 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Notifications">
-          <Bell size={18} className="text-slate-500" />
-        </button>
+        <NotificationBell />
         <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
           {initial}
         </div>
