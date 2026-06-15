@@ -18,6 +18,7 @@
     "prettier": "^3.0.0",
     "typescript": "^5.3.0"
   },
+  "packageManager": "pnpm@11.7.0",
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=8.0.0"
