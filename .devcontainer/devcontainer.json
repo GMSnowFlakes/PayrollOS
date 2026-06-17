@@ -1,0 +1,15 @@
+{
+    "name": "PayrollOS",
+    "image": "mcr.microsoft.com/devcontainers/universal:2",
+    "features": {
+        "ghcr.io/devcontainers/features/postgresql:1": {
+            "version": "16"
+        },
+        "ghcr.io/devcontainers/features/redis:1": {}
+    },
+    "forwardPorts": [3000],
+    "portsAttributes": {
+        "3000": { "label": "PayrollOS App", "onAutoForward": "openBrowser" }
+    },
+    "postCreateCommand": "bash .devcontainer/setup.sh"
+}
