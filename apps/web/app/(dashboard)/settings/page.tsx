@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -21,7 +20,7 @@ const SETTING_TABS = [
 ]
 
 export default async function SettingsPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const company = await prisma.company.findUnique({

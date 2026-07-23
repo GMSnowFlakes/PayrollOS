@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -7,17 +6,17 @@ import { PayrollEntryTable } from '@/components/payroll/payroll-entry-table'
 import { PayrollStatusBadge } from '@/components/payroll/payroll-status-badge'
 
 export default async function PayrollPreviewPage({ params }: { params: { runId: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const run = await prisma.payrollRun.findFirst({
     where: {
       id: params.runId,
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
     },
     include: {
       payrollPeriod: true,
-      payrollEntries: {
+      entries: {
         include: {
           employee: {
             include: { profile: { select: { firstName: true, lastName: true } } },
@@ -56,8 +55,8 @@ export default async function PayrollPreviewPage({ params }: { params: { runId: 
         </div>
       </div>
 
-      {run.payrollEntries.length > 0 ? (
-        <PayrollEntryTable entries={run.payrollEntries as any} />
+      {run.entries.length > 0 ? (
+        <PayrollEntryTable entries={run.entries as any} />
       ) : (
         <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
           <p className="text-gray-500">No payroll entries yet. Processing may still be in progress.</p>

@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -7,12 +6,12 @@ import Link from 'next/link'
 const DEFAULT_TASKS_COUNT = 10
 
 export default async function OnboardingPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const newHires = await prisma.employee.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       status: 'ACTIVE',
       hireDate: { gte: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) },
     },

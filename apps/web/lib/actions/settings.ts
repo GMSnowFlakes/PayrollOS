@@ -1,7 +1,6 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -14,7 +13,7 @@ const updateCompanySchema = z.object({
 })
 
 export async function updateCompanySettings(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN']
@@ -36,7 +35,7 @@ export async function updateCompanySettings(formData: FormData) {
 }
 
 export async function inviteUser(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN']
@@ -48,7 +47,7 @@ export async function inviteUser(formData: FormData) {
   if (!email || !role) throw new Error('Email and role are required')
 
   const existing = await prisma.user.findFirst({
-    where: { email, companyId: session.user.companyId },
+    where: { email, companyId: session.user.companyId! },
   })
   if (existing) throw new Error('User with this email already exists in this company')
 
@@ -61,7 +60,7 @@ export async function inviteUser(formData: FormData) {
       email,
       hashedPassword,
       role: role as any,
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
     },
   })
 
@@ -69,7 +68,7 @@ export async function inviteUser(formData: FormData) {
 }
 
 export async function deactivateUser(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN']
@@ -81,7 +80,7 @@ export async function deactivateUser(formData: FormData) {
   if (userId === session.user.id) throw new Error('Cannot deactivate your own account')
 
   await prisma.user.update({
-    where: { id: userId, companyId: session.user.companyId },
+    where: { id: userId, companyId: session.user.companyId! },
     data: { deletedAt: new Date() },
   })
 

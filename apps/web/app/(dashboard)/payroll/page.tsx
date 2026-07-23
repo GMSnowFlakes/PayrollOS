@@ -1,13 +1,13 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { PayrollRunCard } from '@/components/payroll/payroll-run-card'
 
 export default async function PayrollPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
+  if (!session.user.companyId) redirect('/onboarding')
 
   const runs = await prisma.payrollRun.findMany({
     where: {
@@ -17,7 +17,7 @@ export default async function PayrollPage() {
       payrollPeriod: {
         select: { startDate: true, endDate: true, frequency: true },
       },
-      _count: { select: { payrollEntries: true } },
+      _count: { select: { entries: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: 20,
@@ -41,7 +41,7 @@ export default async function PayrollPage() {
       {runs.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-lg border border-dashed border-gray-300">
           <p className="text-gray-500">No payroll runs yet.</p>
-          <Link href="/payroll/run" className="mt-2 text-blue-600 text-sm">Start your first run →</Link>
+          <Link href="/payroll/run" className="mt-2 text-blue-600 text-sm">Start your first run ?</Link>
         </div>
       ) : (
         <div className="space-y-3">

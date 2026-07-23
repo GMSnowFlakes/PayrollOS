@@ -1,10 +1,9 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 
 export default async function AdminCompaniesPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session || session.user.role !== 'SUPER_ADMIN') redirect('/dashboard')
 
   const companies = await prisma.company.findMany({

@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -17,11 +16,11 @@ const SETTING_TABS = [
 ]
 
 export default async function UsersSettingsPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const users = await prisma.user.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId: session.user.companyId! },
     orderBy: { createdAt: 'asc' },
     select: { id: true, email: true, role: true, deletedAt: true, createdAt: true },
   })

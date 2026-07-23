@@ -1,16 +1,15 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 export default async function OffboardingPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const terminating = await prisma.employee.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       status: { in: ['TERMINATED', 'INACTIVE'] },
       updatedAt: { gte: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) },
     },

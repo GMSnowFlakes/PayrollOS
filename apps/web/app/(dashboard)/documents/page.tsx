@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -12,14 +11,14 @@ export default async function DocumentsPage({
 }: {
   searchParams?: { type?: string }
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const typeFilter = searchParams?.type
 
   const documents = await prisma.document.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       deletedAt: null,
       ...(typeFilter ? { type: typeFilter } : {}),
     },

@@ -1,15 +1,14 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import { createLeaveType } from '@/lib/actions/leave'
 
 export default async function LeaveTypesPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const leaveTypes = await prisma.leaveType.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId: session.user.companyId! },
     orderBy: { name: 'asc' },
   })
 
@@ -52,7 +51,7 @@ export default async function LeaveTypesPage() {
               <tr key={lt.id}>
                 <td className="px-6 py-4 text-sm font-medium text-gray-900">{lt.name}</td>
                 <td className="px-6 py-4 text-sm text-gray-500">{lt.paid ? 'Yes' : 'No'}</td>
-                <td className="px-6 py-4 text-sm text-gray-500">{(lt.accrualRules as any)?.daysPerYear ?? '—'}</td>
+                <td className="px-6 py-4 text-sm text-gray-500">{(lt.accrualRulesJson as any)?.daysPerYear ?? '—'}</td>
               </tr>
             ))}
             {leaveTypes.length === 0 && (

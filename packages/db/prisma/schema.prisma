@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -13,7 +13,7 @@ datasource db {
 model Platform {
   id        String    @id @default(uuid())
   name      String
-  config    Json      @default("{}")
+  config    String    @default("{}")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   resellers Reseller[]
@@ -25,7 +25,7 @@ model Reseller {
   platformId  String    @map("platform_id")
   name        String
   domain      String?   @unique
-  brandingJson Json     @default("{}") @map("branding_json")
+  brandingJson String     @default("{}") @map("branding_json")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
@@ -63,24 +63,13 @@ model Company {
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
 
-enum UserRole {
-  SUPER_ADMIN
-  RESELLER_ADMIN
-  COMPANY_ADMIN
-  PAYROLL_MANAGER
-  HR_MANAGER
-  MANAGER
-  ACCOUNTANT
-  EMPLOYEE
-}
-
 model User {
   id             String    @id @default(uuid())
   companyId      String?   @map("company_id")
   resellerId     String?   @map("reseller_id")
   email          String    @unique
   hashedPassword String?   @map("hashed_password")
-  role           UserRole  @default(EMPLOYEE)
+  role           String    @default("EMPLOYEE")
   mfaEnabled     Boolean   @default(false) @map("mfa_enabled")
   mfaSecret      String?   @map("mfa_secret")
   createdAt      DateTime  @default(now()) @map("created_at")
@@ -97,19 +86,12 @@ model User {
 
 // ─── EMPLOYEES ────────────────────────────────────────────────────────────────
 
-enum EmployeeStatus {
-  ACTIVE
-  INACTIVE
-  ON_LEAVE
-  TERMINATED
-}
-
 model Employee {
   id                  String          @id @default(uuid())
   companyId           String          @map("company_id")
   userId              String?         @unique @map("user_id")
   employeeNumber      String          @map("employee_number")
-  status              EmployeeStatus  @default(ACTIVE)
+  status              String          @default("ACTIVE")
   hireDate            DateTime        @map("hire_date")
   terminationDate     DateTime?       @map("termination_date")
   departmentId        String?         @map("department_id")
@@ -147,7 +129,7 @@ model EmployeeProfile {
   dob         DateTime?
   nationality String?
   gender      String?
-  addressJson Json      @default("{}") @map("address_json")
+  addressJson String      @default("{}") @map("address_json")
   photoUrl    String?   @map("photo_url")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -159,7 +141,7 @@ model EmployeeContact {
   id          String   @id @default(uuid())
   employeeId  String   @map("employee_id")
   type        String   // 'emergency' | 'personal'
-  contactJson Json     @map("contact_json")
+  contactJson String     @map("contact_json")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   employee    Employee @relation(fields: [employeeId], references: [id])
@@ -167,20 +149,13 @@ model EmployeeContact {
   @@map("employee_contacts")
 }
 
-enum PayFrequency {
-  WEEKLY
-  BIWEEKLY
-  SEMIMONTHLY
-  MONTHLY
-}
-
 model CompensationHistory {
   id            String       @id @default(uuid())
   employeeId    String       @map("employee_id")
   effectiveDate DateTime     @map("effective_date")
-  baseSalary    Decimal      @map("base_salary") @db.Decimal(15, 2)
+  baseSalary    Decimal      @map("base_salary")
   currency      String       @default("USD")
-  payFrequency  PayFrequency @map("pay_frequency")
+  payFrequency  String       @map("pay_frequency")
   notes         String?
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
@@ -221,19 +196,13 @@ model GovernmentId {
 
 // ─── PAYROLL ──────────────────────────────────────────────────────────────────
 
-enum PayrollPeriodStatus {
-  OPEN
-  LOCKED
-  CLOSED
-}
-
 model PayrollPeriod {
   id          String              @id @default(uuid())
   companyId   String              @map("company_id")
   startDate   DateTime            @map("start_date")
   endDate     DateTime            @map("end_date")
-  frequency   PayFrequency
-  status      PayrollPeriodStatus @default(OPEN)
+  frequency   String
+  status      String              @default("OPEN")
   createdAt   DateTime            @default(now()) @map("created_at")
   updatedAt   DateTime            @updatedAt @map("updated_at")
   company     Company             @relation(fields: [companyId], references: [id])
@@ -242,21 +211,10 @@ model PayrollPeriod {
   @@map("payroll_periods")
 }
 
-enum PayrollRunStatus {
-  PENDING
-  PROCESSING
-  PREVIEW
-  AWAITING_APPROVAL
-  APPROVED
-  FINALIZED
-  FAILED
-  CANCELLED
-}
-
 model PayrollRun {
   id              String           @id @default(uuid())
   payrollPeriodId String           @map("payroll_period_id")
-  status          PayrollRunStatus @default(PENDING)
+  status          String           @default("PENDING")
   initiatedBy     String           @map("initiated_by")
   approvedBy      String?          @map("approved_by")
   finalizedAt     DateTime?        @map("finalized_at")
@@ -274,8 +232,8 @@ model PayrollEntry {
   id               String             @id @default(uuid())
   payrollRunId     String             @map("payroll_run_id")
   employeeId       String             @map("employee_id")
-  grossPay         Decimal            @map("gross_pay") @db.Decimal(15, 2)
-  netPay           Decimal            @map("net_pay") @db.Decimal(15, 2)
+  grossPay         Decimal            @map("gross_pay")
+  netPay           Decimal            @map("net_pay")
   currency         String             @default("USD")
   workingDays      Int                @map("working_days")
   createdAt        DateTime           @default(now()) @map("created_at")
@@ -291,18 +249,13 @@ model PayrollEntry {
   @@map("payroll_entries")
 }
 
-enum LineItemDirection {
-  ADD
-  DEDUCT
-}
-
 model PayrollLineItem {
   id             String            @id @default(uuid())
   payrollEntryId String            @map("payroll_entry_id")
   type           String
   label          String
-  amount         Decimal           @db.Decimal(15, 2)
-  direction      LineItemDirection
+  amount         Decimal
+  direction      String
   createdAt      DateTime          @default(now()) @map("created_at")
   payrollEntry   PayrollEntry      @relation(fields: [payrollEntryId], references: [id])
   @@index([payrollEntryId])
@@ -325,9 +278,9 @@ model ComplianceContribution {
   id              String       @id @default(uuid())
   payrollEntryId  String       @map("payroll_entry_id")
   contributionType String      @map("contribution_type")
-  employeeShare   Decimal      @map("employee_share") @db.Decimal(15, 2)
-  employerShare   Decimal      @map("employer_share") @db.Decimal(15, 2)
-  basis           Decimal      @db.Decimal(15, 2)
+  employeeShare   Decimal      @map("employee_share")
+  employerShare   Decimal      @map("employer_share")
+  basis           Decimal
   createdAt       DateTime     @default(now()) @map("created_at")
   payrollEntry    PayrollEntry @relation(fields: [payrollEntryId], references: [id])
   @@index([payrollEntryId])
@@ -337,10 +290,10 @@ model ComplianceContribution {
 model TaxComputation {
   id              String       @id @default(uuid())
   payrollEntryId  String       @unique @map("payroll_entry_id")
-  taxableIncome   Decimal      @map("taxable_income") @db.Decimal(15, 2)
-  taxWithheld     Decimal      @map("tax_withheld") @db.Decimal(15, 2)
+  taxableIncome   Decimal      @map("taxable_income")
+  taxWithheld     Decimal      @map("tax_withheld")
   taxTableRef     String       @map("tax_table_ref")
-  breakdownJson   Json         @default("{}") @map("breakdown_json")
+  breakdownJson   String       @default("{}") @map("breakdown_json")
   createdAt       DateTime     @default(now()) @map("created_at")
   payrollEntry    PayrollEntry @relation(fields: [payrollEntryId], references: [id])
   @@map("tax_computations")
@@ -367,11 +320,11 @@ model ComplianceFiling {
 model AttendanceRecord {
   id         String   @id @default(uuid())
   employeeId String   @map("employee_id")
-  date       DateTime @db.Date
+  date       DateTime
   clockIn    DateTime? @map("clock_in")
   clockOut   DateTime? @map("clock_out")
   source     String   @default("manual")
-  hoursWorked Decimal? @map("hours_worked") @db.Decimal(5, 2)
+  hoursWorked Decimal? @map("hours_worked")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
   employee   Employee @relation(fields: [employeeId], references: [id])
@@ -386,7 +339,7 @@ model Shift {
   name        String
   startTime   String    @map("start_time")
   endTime     String    @map("end_time")
-  daysJson    Json      @map("days_json")
+  daysJson    String    @map("days_json")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
@@ -413,7 +366,7 @@ model LeaveType {
   companyId       String        @map("company_id")
   name            String
   paid            Boolean       @default(true)
-  accrualRulesJson Json         @default("{}") @map("accrual_rules_json")
+  accrualRulesJson String         @default("{}") @map("accrual_rules_json")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
   deletedAt       DateTime?     @map("deleted_at")
@@ -428,7 +381,7 @@ model LeaveBalance {
   id           String    @id @default(uuid())
   employeeId   String    @map("employee_id")
   leaveTypeId  String    @map("leave_type_id")
-  balance      Decimal   @db.Decimal(6, 2)
+  balance      Decimal
   year         Int
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
@@ -438,22 +391,15 @@ model LeaveBalance {
   @@map("leave_balances")
 }
 
-enum LeaveRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
-}
-
 model LeaveRequest {
   id          String             @id @default(uuid())
   employeeId  String             @map("employee_id")
   leaveTypeId String             @map("leave_type_id")
   startDate   DateTime           @map("start_date")
   endDate     DateTime           @map("end_date")
-  days        Decimal            @db.Decimal(5, 2)
+  days        Decimal
   reason      String?
-  status      LeaveRequestStatus @default(PENDING)
+  status      String             @default("PENDING")
   createdAt   DateTime           @default(now()) @map("created_at")
   updatedAt   DateTime           @updatedAt @map("updated_at")
   employee    Employee           @relation(fields: [employeeId], references: [id])
@@ -467,7 +413,7 @@ model HolidayCalendar {
   companyId   String   @map("company_id")
   countryCode String   @map("country_code")
   year        Int
-  holidaysJson Json    @map("holidays_json")
+  holidaysJson String    @map("holidays_json")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   company     Company  @relation(fields: [companyId], references: [id])
@@ -481,7 +427,7 @@ model ApprovalWorkflow {
   id        String            @id @default(uuid())
   companyId String            @map("company_id")
   type      String
-  stepsJson Json              @map("steps_json")
+  stepsJson String              @map("steps_json")
   active    Boolean           @default(true)
   createdAt DateTime          @default(now()) @map("created_at")
   updatedAt DateTime          @updatedAt @map("updated_at")
@@ -491,21 +437,13 @@ model ApprovalWorkflow {
   @@map("approval_workflows")
 }
 
-enum ApprovalRequestStatus {
-  PENDING
-  IN_PROGRESS
-  APPROVED
-  REJECTED
-  CANCELLED
-}
-
 model ApprovalRequest {
   id             String                @id @default(uuid())
   workflowId     String                @map("workflow_id")
   requesterId    String                @map("requester_id")
   resourceType   String                @map("resource_type")
   resourceId     String                @map("resource_id")
-  status         ApprovalRequestStatus @default(PENDING)
+  status         String                @default("PENDING")
   createdAt      DateTime              @default(now()) @map("created_at")
   updatedAt      DateTime              @updatedAt @map("updated_at")
   workflow       ApprovalWorkflow      @relation(fields: [workflowId], references: [id])
@@ -515,18 +453,12 @@ model ApprovalRequest {
   @@map("approval_requests")
 }
 
-enum ApprovalStepStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
 model ApprovalStep {
   id                String             @id @default(uuid())
   approvalRequestId String             @map("approval_request_id")
   stepOrder         Int                @map("step_order")
   approverId        String             @map("approver_id")
-  status            ApprovalStepStatus @default(PENDING)
+  status            String             @default("PENDING")
   notes             String?
   actedAt           DateTime?          @map("acted_at")
   createdAt         DateTime           @default(now()) @map("created_at")
@@ -555,23 +487,15 @@ model Document {
   @@map("documents")
 }
 
-enum ExpenseStatus {
-  DRAFT
-  SUBMITTED
-  APPROVED
-  REJECTED
-  REIMBURSED
-}
-
 model ExpenseClaim {
   id            String        @id @default(uuid())
   employeeId    String        @map("employee_id")
   category      String
-  amount        Decimal       @db.Decimal(15, 2)
+  amount        Decimal
   currency      String        @default("USD")
   description   String?
   receiptUrl    String?       @map("receipt_url")
-  status        ExpenseStatus @default(DRAFT)
+  status        String        @default("DRAFT")
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
   employee      Employee      @relation(fields: [employeeId], references: [id])
@@ -599,7 +523,7 @@ model Notification {
   userId      String    @map("user_id")
   type        String
   channel     String    @default("email")
-  payloadJson Json      @map("payload_json")
+  payloadJson String      @map("payload_json")
   sentAt      DateTime? @map("sent_at")
   readAt      DateTime? @map("read_at")
   createdAt   DateTime  @default(now()) @map("created_at")
@@ -615,7 +539,7 @@ model AuditLog {
   action       String
   resourceType String   @map("resource_type")
   resourceId   String   @map("resource_id")
-  diffJson     Json     @default("{}") @map("diff_json")
+  diffJson     String     @default("{}") @map("diff_json")
   ipAddress    String?  @map("ip_address")
   createdAt    DateTime @default(now()) @map("created_at")
   company      Company  @relation(fields: [companyId], references: [id])

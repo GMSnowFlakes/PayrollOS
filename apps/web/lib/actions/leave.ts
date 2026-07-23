@@ -1,7 +1,6 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -14,20 +13,20 @@ const requestLeaveSchema = z.object({
 })
 
 export async function requestLeave(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const data = requestLeaveSchema.parse(Object.fromEntries(formData))
 
   // Get employee for this user
   const employee = await prisma.employee.findFirst({
-    where: { userId: session.user.id, companyId: session.user.companyId },
+    where: { userId: session.user.id, companyId: session.user.companyId! },
   })
   if (!employee) throw new Error('Employee record not found for your account')
 
   // Validate leave type belongs to company
   const leaveType = await prisma.leaveType.findFirst({
-    where: { id: data.leaveTypeId, companyId: session.user.companyId },
+    where: { id: data.leaveTypeId, companyId: session.user.companyId! },
   })
   if (!leaveType) throw new Error('Invalid leave type')
 
@@ -46,7 +45,7 @@ export async function requestLeave(formData: FormData) {
 }
 
 export async function approveLeaveRequest(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const requestId = formData.get('requestId') as string
@@ -55,7 +54,7 @@ export async function approveLeaveRequest(formData: FormData) {
   const request = await prisma.leaveRequest.findFirst({
     where: {
       id: requestId,
-      employee: { companyId: session.user.companyId },
+      employee: { companyId: session.user.companyId! },
       status: 'PENDING',
     },
   })
@@ -71,7 +70,7 @@ export async function approveLeaveRequest(formData: FormData) {
 }
 
 export async function createLeaveType(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN']
@@ -83,7 +82,7 @@ export async function createLeaveType(formData: FormData) {
 
   await prisma.leaveType.create({
     data: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       name,
       paid,
       accrualRules: { daysPerYear },

@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import { addGovernmentId } from '@/lib/actions/government-ids'
@@ -14,11 +13,11 @@ const ID_TYPES_BY_COUNTRY: Record<string, string[]> = {
 }
 
 export default async function GovernmentIdsPage({ params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employee = await prisma.employee.findFirst({
-    where: { id: params.id, companyId: session.user.companyId, deletedAt: null },
+    where: { id: params.id, companyId: session.user.companyId!, deletedAt: null },
     include: {
       governmentIds: true,
       company: { select: { countryCode: true } },

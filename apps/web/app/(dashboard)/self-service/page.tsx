@@ -1,15 +1,15 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+﻿import { auth } from '@/auth'
+
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 export default async function SelfServicePage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employee = await prisma.employee.findFirst({
-    where: { userId: session.user.id, companyId: session.user.companyId },
+    where: { userId: session.user.id, companyId: session.user.companyId! },
     include: {
       profile: true,
       compensationHistory: { orderBy: { effectiveDate: 'desc' }, take: 1 },

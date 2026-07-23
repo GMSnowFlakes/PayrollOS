@@ -9,3 +9,7 @@ dist/
 .DS_Store
 *.log
 prisma/migrations/dev/
+
+release/
+dist-electron/
+out/

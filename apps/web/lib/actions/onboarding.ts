@@ -1,7 +1,6 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { revalidatePath } from 'next/cache'
 
 // OnboardingTask model does not exist in schema.
@@ -9,7 +8,7 @@ import { revalidatePath } from 'next/cache'
 // When the model is added, replace with real DB calls.
 
 export async function createOnboardingTasks(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const employeeId = formData.get('employeeId') as string
@@ -17,7 +16,7 @@ export async function createOnboardingTasks(formData: FormData) {
 }
 
 export async function completeOnboardingTask(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const employeeId = formData.get('employeeId') as string

@@ -1,11 +1,10 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import { StatCard } from '@/components/admin/stat-card'
 
 export default async function AdminOverviewPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session || session.user.role !== 'SUPER_ADMIN') redirect('/dashboard')
 
   const [

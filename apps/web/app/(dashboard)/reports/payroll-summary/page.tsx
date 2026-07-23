@@ -1,20 +1,20 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+﻿import { auth } from '@/auth'
+
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 
 export default async function PayrollSummaryPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const runs = await prisma.payrollRun.findMany({
     where: {
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
       status: 'FINALIZED',
     },
     include: {
       payrollPeriod: { select: { startDate: true, endDate: true, frequency: true } },
-      payrollEntries: {
+      entries: {
         select: { grossPay: true, netPay: true, currency: true },
       },
     },
@@ -23,15 +23,15 @@ export default async function PayrollSummaryPage() {
   })
 
   const summaries = runs.map(run => {
-    const gross = run.payrollEntries.reduce((sum, e) => sum + Number(e.grossPay), 0)
-    const net = run.payrollEntries.reduce((sum, e) => sum + Number(e.netPay), 0)
+    const gross = run.entries.reduce((sum, e) => sum + Number(e.grossPay), 0)
+    const net = run.entries.reduce((sum, e) => sum + Number(e.netPay), 0)
     const deductions = gross - net
-    const currency = run.payrollEntries[0]?.currency ?? 'USD'
+    const currency = run.entries[0]?.currency ?? 'USD'
     return {
       id: run.id,
       period: `${new Date(run.payrollPeriod.startDate).toLocaleDateString()} – ${new Date(run.payrollPeriod.endDate).toLocaleDateString()}`,
       frequency: run.payrollPeriod.frequency,
-      employees: run.payrollEntries.length,
+      employees: run.entries.length,
       gross,
       net,
       deductions,

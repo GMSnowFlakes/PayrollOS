@@ -1,17 +1,16 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { EmployeeTable } from '@/components/employees/employee-table'
 
 export default async function EmployeesPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employees = await prisma.employee.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       deletedAt: null,
     },
     include: {

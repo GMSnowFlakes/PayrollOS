@@ -1,14 +1,13 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+﻿import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 
 export default async function PayslipDetailPage({ params }: { params: { entryId: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employee = await prisma.employee.findFirst({
-    where: { userId: session.user.id, companyId: session.user.companyId },
+    where: { userId: session.user.id, companyId: session.user.companyId! },
   })
   if (!employee) notFound()
 

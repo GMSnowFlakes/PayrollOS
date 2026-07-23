@@ -1,14 +1,14 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+﻿import { auth } from '@/auth'
+
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 
 export default async function AuditLogPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const logs = await prisma.auditLog.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId: session.user.companyId! },
     include: { user: { select: { email: true } } },
     orderBy: { createdAt: 'desc' },
     take: 100,

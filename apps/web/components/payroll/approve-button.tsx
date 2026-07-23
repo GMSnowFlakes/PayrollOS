@@ -1,20 +1,22 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useState, useTransition } from 'react'
 import { approvePayrollRun } from '@/lib/actions/payroll'
 
 export function ApproveButton({ runId }: { runId: string }) {
-  const [error, formAction, isPending] = useActionState(
-    async (_: unknown, formData: FormData) => {
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  const formAction = (formData: FormData) => {
+    setError(null)
+    startTransition(async () => {
       try {
         await approvePayrollRun(formData)
-        return null
       } catch (e) {
-        return e instanceof Error ? e.message : 'Approval failed'
+        setError(e instanceof Error ? e.message : 'Approval failed')
       }
-    },
-    null
-  )
+    })
+  }
 
   return (
     <form action={formAction} className="space-y-4">

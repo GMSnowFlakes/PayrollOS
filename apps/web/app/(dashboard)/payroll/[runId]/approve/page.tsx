@@ -1,24 +1,23 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ApproveButton } from '@/components/payroll/approve-button'
 
 export default async function ApprovePayrollPage({ params }: { params: { runId: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const run = await prisma.payrollRun.findFirst({
     where: {
       id: params.runId,
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
       status: { in: ['PREVIEW', 'AWAITING_APPROVAL'] },
     },
     include: {
       payrollPeriod: true,
-      _count: { select: { payrollEntries: true } },
-      payrollEntries: {
+      _count: { select: { entries: true } },
+      entries: {
         select: { netPay: true, currency: true },
       },
     },
@@ -26,8 +25,8 @@ export default async function ApprovePayrollPage({ params }: { params: { runId: 
 
   if (!run) notFound()
 
-  const totalNetPay = run.payrollEntries.reduce((sum, e) => sum + Number(e.netPay), 0)
-  const currency = run.payrollEntries[0]?.currency ?? 'USD'
+  const totalNetPay = run.entries.reduce((sum, e) => sum + Number(e.netPay), 0)
+  const currency = run.entries[0]?.currency ?? 'USD'
 
   return (
     <div className="max-w-lg space-y-6">
@@ -47,7 +46,7 @@ export default async function ApprovePayrollPage({ params }: { params: { runId: 
           </div>
           <div>
             <p className="text-gray-500">Employees</p>
-            <p className="font-medium mt-0.5">{run._count.payrollEntries}</p>
+            <p className="font-medium mt-0.5">{run._count.entries}</p>
           </div>
           <div className="col-span-2">
             <p className="text-gray-500">Total Net Pay</p>

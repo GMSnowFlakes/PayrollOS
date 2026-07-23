@@ -1,18 +1,17 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import { LeaveStatusBadge } from '@/components/leave/leave-status-badge'
 import { approveLeaveRequest } from '@/lib/actions/leave'
 
 export default async function LeaveRequestDetailPage({ params }: { params: { requestId: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const request = await prisma.leaveRequest.findFirst({
     where: {
       id: params.requestId,
-      employee: { companyId: session.user.companyId },
+      employee: { companyId: session.user.companyId! },
     },
     include: {
       leaveType: true,

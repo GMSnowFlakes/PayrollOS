@@ -1,11 +1,10 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import { StatCard } from '@/components/admin/stat-card'
 
 export default async function ResellerPortalPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   if (!['SUPER_ADMIN', 'RESELLER_ADMIN'].includes(session.user.role)) {

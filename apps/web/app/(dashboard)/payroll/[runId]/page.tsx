@@ -1,28 +1,32 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { PayrollStatusBadge } from '@/components/payroll/payroll-status-badge'
 
 export default async function PayrollRunPage({ params }: { params: { runId: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const run = await prisma.payrollRun.findFirst({
     where: {
       id: params.runId,
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
     },
     include: {
       payrollPeriod: true,
-      initiatedBy: { select: { email: true } },
-      approvedBy: { select: { email: true } },
-      _count: { select: { payrollEntries: true } },
+      _count: { select: { entries: true } },
     },
   })
 
   if (!run) notFound()
+
+  const [initiatedByUser, approvedByUser] = await Promise.all([
+    prisma.user.findUnique({ where: { id: run.initiatedBy }, select: { email: true } }),
+    run.approvedBy
+      ? prisma.user.findUnique({ where: { id: run.approvedBy }, select: { email: true } })
+      : Promise.resolve(null),
+  ])
 
   const canPreview = ['PREVIEW', 'AWAITING_APPROVAL', 'APPROVED', 'FINALIZED'].includes(run.status)
   const canApprove = ['PREVIEW', 'AWAITING_APPROVAL'].includes(run.status)
@@ -61,15 +65,15 @@ export default async function PayrollRunPage({ params }: { params: { runId: stri
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div>
             <dt className="text-gray-500">Employees</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">{run._count.payrollEntries}</dd>
+            <dd className="font-medium text-gray-900 mt-0.5">{run._count.entries}</dd>
           </div>
           <div>
             <dt className="text-gray-500">Initiated By</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">{run.initiatedBy?.email ?? '—'}</dd>
+            <dd className="font-medium text-gray-900 mt-0.5">{initiatedByUser?.email ?? run.initiatedBy ?? '—'}</dd>
           </div>
           <div>
             <dt className="text-gray-500">Approved By</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">{run.approvedBy?.email ?? '—'}</dd>
+            <dd className="font-medium text-gray-900 mt-0.5">{approvedByUser?.email ?? run.approvedBy ?? '—'}</dd>
           </div>
           <div>
             <dt className="text-gray-500">Finalized At</dt>

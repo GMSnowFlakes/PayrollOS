@@ -1,23 +1,25 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useState, useTransition } from 'react'
 import { createEmployee } from '@/lib/actions/employees'
 
 const CURRENCIES = ['PHP', 'USD', 'AUD', 'CAD', 'GBP', 'SGD']
 const PAY_FREQUENCIES = ['WEEKLY', 'BI_WEEKLY', 'SEMI_MONTHLY', 'MONTHLY']
 
 export function EmployeeForm() {
-  const [error, formAction, isPending] = useActionState(
-    async (_: unknown, formData: FormData) => {
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  const formAction = (formData: FormData) => {
+    setError(null)
+    startTransition(async () => {
       try {
         await createEmployee(formData)
-        return null
       } catch (e) {
-        return e instanceof Error ? e.message : 'An error occurred'
+        setError(e instanceof Error ? e.message : 'An error occurred')
       }
-    },
-    null
-  )
+    })
+  }
 
   return (
     <form action={formAction} className="space-y-8">

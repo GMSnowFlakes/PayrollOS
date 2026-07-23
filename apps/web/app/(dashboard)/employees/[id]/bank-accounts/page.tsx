@@ -1,15 +1,14 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import { addBankAccount } from '@/lib/actions/bank-accounts'
 
 export default async function BankAccountsPage({ params }: { params: { id: string } }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employee = await prisma.employee.findFirst({
-    where: { id: params.id, companyId: session.user.companyId, deletedAt: null },
+    where: { id: params.id, companyId: session.user.companyId!, deletedAt: null },
     include: { bankAccounts: true },
   })
 

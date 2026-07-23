@@ -1,21 +1,21 @@
-﻿import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+﻿import { auth } from '@/auth'
+
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 
 export default async function ContributionsReportPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   // Get contributions for the most recent finalized run
   const latestRun = await prisma.payrollRun.findFirst({
     where: {
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
       status: 'FINALIZED',
     },
     include: {
       payrollPeriod: { select: { startDate: true, endDate: true } },
-      payrollEntries: {
+      entries: {
         include: {
           contributions: true,
           employee: { include: { profile: { select: { firstName: true, lastName: true } } } },
@@ -53,7 +53,7 @@ export default async function ContributionsReportPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {latestRun.payrollEntries.flatMap(entry =>
+              {latestRun.entries.flatMap(entry =>
                 entry.contributions.map(c => {
                   const name = entry.employee.profile
                     ? `${entry.employee.profile.firstName} ${entry.employee.profile.lastName}`

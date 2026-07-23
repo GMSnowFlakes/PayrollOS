@@ -11,7 +11,7 @@ type PayrollRun = {
     endDate: Date
     frequency: string
   }
-  _count: { payrollEntries: number }
+  _count: { entries: number }
 }
 
 export function PayrollRunCard({ run }: { run: PayrollRun }) {
@@ -23,7 +23,7 @@ export function PayrollRunCard({ run }: { run: PayrollRun }) {
           <p className="text-sm font-medium text-gray-900">
             {new Date(period.startDate).toLocaleDateString()} – {new Date(period.endDate).toLocaleDateString()}
           </p>
-          <p className="text-xs text-gray-500 mt-0.5">{period.frequency} • {run._count.payrollEntries} employees</p>
+          <p className="text-xs text-gray-500 mt-0.5">{period.frequency} • {run._count.entries} employees</p>
         </div>
         <div className="flex items-center gap-3">
           <PayrollStatusBadge status={run.status as any} />

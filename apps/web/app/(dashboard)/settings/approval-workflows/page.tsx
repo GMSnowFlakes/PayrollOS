@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -19,11 +18,11 @@ const WORKFLOW_TYPES = [
 ]
 
 export default async function ApprovalWorkflowsPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const workflows = await prisma.approvalWorkflow.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId: session.user.companyId! },
   })
 
   const workflowsByType = new Map(workflows.map(w => [w.type, w]))

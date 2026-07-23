@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 
@@ -17,11 +16,11 @@ export default async function OffboardingDetailPage({
 }: {
   params: { employeeId: string }
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const employee = await prisma.employee.findFirst({
-    where: { id: params.employeeId, companyId: session.user.companyId },
+    where: { id: params.employeeId, companyId: session.user.companyId! },
     include: { profile: true },
   })
 

@@ -1,14 +1,16 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 
 export default async function FilingsPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
+  const companyId = session.user.companyId
+  if (!companyId) redirect('/setup')
+
   const filings = await prisma.complianceFiling.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId },
     orderBy: { createdAt: 'desc' },
     take: 50,
   })

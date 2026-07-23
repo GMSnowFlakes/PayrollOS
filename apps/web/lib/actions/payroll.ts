@@ -1,7 +1,6 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -14,7 +13,7 @@ const initiateRunSchema = z.object({
 })
 
 export async function initiatePayrollRun(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'PAYROLL_MANAGER']
@@ -26,7 +25,7 @@ export async function initiatePayrollRun(formData: FormData) {
     // Create or find payroll period
     const period = await tx.payrollPeriod.create({
       data: {
-        companyId: session.user.companyId,
+        companyId: session.user.companyId!,
         startDate: new Date(data.startDate),
         endDate: new Date(data.endDate),
         frequency: data.frequency,
@@ -58,7 +57,7 @@ export async function initiatePayrollRun(formData: FormData) {
 }
 
 export async function approvePayrollRun(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const runId = formData.get('runId') as string
@@ -67,7 +66,7 @@ export async function approvePayrollRun(formData: FormData) {
   const run = await prisma.payrollRun.findFirst({
     where: {
       id: runId,
-      payrollPeriod: { companyId: session.user.companyId },
+      payrollPeriod: { companyId: session.user.companyId! },
       status: { in: ['PREVIEW', 'AWAITING_APPROVAL'] },
     },
   })

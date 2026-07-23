@@ -1,20 +1,22 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useState, useTransition } from 'react'
 import { initiatePayrollRun } from '@/lib/actions/payroll'
 
 export function RunPayrollForm() {
-  const [error, formAction, isPending] = useActionState(
-    async (_: unknown, formData: FormData) => {
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  const formAction = (formData: FormData) => {
+    setError(null)
+    startTransition(async () => {
       try {
         await initiatePayrollRun(formData)
-        return null
       } catch (e) {
-        return e instanceof Error ? e.message : 'Failed to start payroll run'
+        setError(e instanceof Error ? e.message : 'Failed to start payroll run')
       }
-    },
-    null
-  )
+    })
+  }
 
   // Default date range: current month
   const now = new Date()

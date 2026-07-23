@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect, notFound } from 'next/navigation'
 import { DocumentTypeBadge } from '@/components/documents/document-type-badge'
@@ -10,13 +9,13 @@ export default async function DocumentDetailPage({
 }: {
   params: { documentId: string }
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const doc = await prisma.document.findFirst({
     where: {
       id: params.documentId,
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       deletedAt: null,
     },
   })

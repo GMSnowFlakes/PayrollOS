@@ -1,5 +1,4 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -45,21 +44,24 @@ const FILING_DEADLINES: Record<string, Array<{ filingType: string; month: number
 }
 
 export default async function CompliancePage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
+  const companyId = session.user.companyId
+  if (!companyId) redirect('/setup')
+
   const company = await prisma.company.findUnique({
-    where: { id: session.user.companyId },
+    where: { id: companyId },
     select: { countryCode: true, compliancePackVersion: true },
   })
 
   const [totalEmployees, employeesWithSSS, employeesWithBank, totalActiveEmployees, recentRun] = await Promise.all([
-    prisma.employee.count({ where: { companyId: session.user.companyId, deletedAt: null } }),
-    prisma.governmentId.count({ where: { employee: { companyId: session.user.companyId } } }),
-    prisma.bankAccount.count({ where: { employee: { companyId: session.user.companyId } }, }),
-    prisma.employee.count({ where: { companyId: session.user.companyId, status: 'ACTIVE', deletedAt: null } }),
+    prisma.employee.count({ where: { companyId: session.user.companyId!, deletedAt: null } }),
+    prisma.governmentId.count({ where: { employee: { companyId: session.user.companyId! } } }),
+    prisma.bankAccount.count({ where: { employee: { companyId: session.user.companyId! } }, }),
+    prisma.employee.count({ where: { companyId: session.user.companyId!, status: 'ACTIVE', deletedAt: null } }),
     prisma.payrollRun.findFirst({
-      where: { payrollPeriod: { companyId: session.user.companyId }, status: 'FINALIZED' },
+      where: { payrollPeriod: { companyId: session.user.companyId! }, status: 'FINALIZED' },
       orderBy: { finalizedAt: 'desc' },
     }),
   ])
@@ -67,7 +69,7 @@ export default async function CompliancePage() {
   // Find employees missing gov IDs
   const employeesMissingIds = await prisma.employee.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       status: 'ACTIVE',
       deletedAt: null,
       governmentIds: { none: {} },
@@ -78,7 +80,7 @@ export default async function CompliancePage() {
 
   const employeesMissingBanks = await prisma.employee.findMany({
     where: {
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       status: 'ACTIVE',
       deletedAt: null,
       bankAccounts: { none: {} },

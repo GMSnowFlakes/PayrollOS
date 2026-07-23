@@ -1,7 +1,6 @@
 'use server'
 
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -13,7 +12,7 @@ const uploadDocSchema = z.object({
 })
 
 export async function uploadDocument(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const data = uploadDocSchema.parse({
@@ -30,7 +29,7 @@ export async function uploadDocument(formData: FormData) {
       name: data.name,
       type: data.type,
       fileUrl,
-      companyId: session.user.companyId,
+      companyId: session.user.companyId!,
       employeeId: data.employeeId ?? null,
       uploadedBy: session.user.id,
     },
@@ -40,7 +39,7 @@ export async function uploadDocument(formData: FormData) {
 }
 
 export async function deleteDocument(formData: FormData) {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) throw new Error('Unauthorized')
 
   const roles = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'HR_MANAGER']
@@ -49,7 +48,7 @@ export async function deleteDocument(formData: FormData) {
   const documentId = formData.get('documentId') as string
 
   await prisma.document.deleteMany({
-    where: { id: documentId, companyId: session.user.companyId },
+    where: { id: documentId, companyId: session.user.companyId! },
   })
 
   revalidatePath('/documents')

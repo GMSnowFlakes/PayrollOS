@@ -22,7 +22,7 @@ export default auth(req => {
     return NextResponse.next()
   }
 
-  if (!req.auth) {
+  if (!req.auth?.user?.role) {
     return NextResponse.redirect(new URL('/login', req.url))
   }
 

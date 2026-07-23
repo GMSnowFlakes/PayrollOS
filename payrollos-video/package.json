@@ -1,0 +1,19 @@
+{
+  "name": "payrollos-video",
+  "version": "1.0.0",
+  "description": "PayrollOS Global — Product Launch Video",
+  "scripts": {
+    "start": "npx remotion studio",
+    "render": "npx remotion render PayrollOSVideo out/payrollos-launch.mp4 --codec=h264"
+  },
+  "dependencies": {
+    "remotion": "^4.0.0",
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.0.0",
+    "typescript": "^5.0.0"
+  }
+}

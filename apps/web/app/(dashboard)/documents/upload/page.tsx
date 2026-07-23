@@ -1,12 +1,11 @@
 import { uploadDocument } from '@/lib/actions/documents'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { redirect } from 'next/navigation'
 
 const DOCUMENT_TYPES = ['CONTRACT', 'PAYSLIP', 'ID', 'POLICY', 'TAX', 'COMPLIANCE', 'OTHER']
 
 export default async function UploadDocumentPage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   return (

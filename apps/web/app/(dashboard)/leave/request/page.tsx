@@ -1,15 +1,14 @@
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { auth } from '@/auth'
 import { prisma } from '@payrollos/db'
 import { redirect } from 'next/navigation'
 import { requestLeave } from '@/lib/actions/leave'
 
 export default async function RequestLeavePage() {
-  const session = await getServerSession(authOptions)
+  const session = await auth()
   if (!session) redirect('/login')
 
   const leaveTypes = await prisma.leaveType.findMany({
-    where: { companyId: session.user.companyId },
+    where: { companyId: session.user.companyId! },
     orderBy: { name: 'asc' },
   })
 
